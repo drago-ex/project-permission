@@ -89,7 +89,7 @@ parameters:
 			delete: Deleting articles and categories
 ```
 
-A page without a description shows the title of its template (`{block title}{_'Articles'}{/block}`). Quote a
+A page without a description shows the title of its template (`{block title}{='Articles'|translate}{/block}`). Quote a
 description with parentheses, NEON would read it as an entity. Without this package the parameter is not used.
 
 ```latte
@@ -98,8 +98,8 @@ description with parentheses, NEON would read it as an entity. Without this pack
 {link :Backend:Permission:roles}  {* custom roles and their permissions *}
 ```
 
-The menu item comes from `Backend/Permission/3.menu.neon` with
-[Backend UI](https://github.com/drago-ex/project-backend-ui).
+The menu item comes from `Backend/Permission/PermissionMenu.php` (a `MenuProvider`) of
+[Drago UI](https://github.com/drago-ex/drago-ui).
 
 ## Permissions
 

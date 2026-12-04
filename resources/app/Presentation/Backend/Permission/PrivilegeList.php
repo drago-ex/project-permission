@@ -59,7 +59,7 @@ readonly class PrivilegeList
 
 	/**
 	 * Descriptions of the privileges, untranslated: from permissionLabels, else the title of the page template
-	 * ({block title}{_'…'}{/block}).
+	 * ({block title}{='…'|translate}{/block}).
 	 * @return array<string, string>
 	 * @throws Throwable
 	 */
@@ -85,7 +85,7 @@ readonly class PrivilegeList
 
 
 	/**
-	 * The titles of the page templates, the translation keys of {block title}{_'…'}{/block}.
+	 * The titles of the page templates, the translation keys of {block title}{='…'|translate}{/block}.
 	 * @param array<string, array<string, list<string>>> $sources
 	 * @return array<string, string>
 	 */
@@ -98,7 +98,7 @@ readonly class PrivilegeList
 				continue;
 			}
 
-			$match = Strings::match(FileSystem::read($file), '~\{block title}\{_([\'"])(.+?)\1}\{/block}~');
+			$match = Strings::match(FileSystem::read($file), '~\{block title}\{=([\'"])(.+?)\1\|translate}\{/block}~');
 			if ($match !== null) {
 				$titles[(string) $privilege] = $match[2];
 			}

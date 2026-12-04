@@ -38,7 +38,7 @@ class UsersControl extends BaseControl
 	public function render(): void
 	{
 		$template = $this->createRender();
-		$template->setFile(__DIR__ . '/Users.latte');
+		$template->setFile(__DIR__ . '/users.latte');
 		$template->render();
 	}
 
@@ -197,7 +197,7 @@ class UsersControl extends BaseControl
 		$this->addRedraw($this->snippetMessage);
 
 		$form->reset();
-		$this->closeComponent();
+		$this->closeDialogs();
 		$this['dataGrid']->redrawDataGrid();
 	}
 }

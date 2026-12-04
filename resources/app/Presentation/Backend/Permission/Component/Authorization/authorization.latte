@@ -1,30 +1,26 @@
 {templateType App\Presentation\Backend\Permission\Component\Authorization\AuthorizationTemplate}
 
 {* the privileges of a role, opened by the shield of the roles grid; every signal redraws only the snippet *}
-{embed '../../../../Accessory/Widget/@offcanvas.latte', offcanvasId: $offcanvasId, size: '72rem', role: $role, roleName: $roleName,
-	groups: $groups, resource: $resource, resourceAllowed: $resourceAllowed, allowedCount: $allowedCount,
-	deniedCount: $deniedCount, isAdminRole: $isAdminRole, writeAllowed: $writeAllowed}
-	{block title}{_'Role permissions'}{/block}
+{embed '../../../../Accessory/Widget/@dialog-offcanvas.latte', id: $offcanvasId, size: '72rem'}
+	{block title}{='Role permissions'|translate}{/block}
 	{block body}
 		{snippet permissions}
 			{if $role !== ''}
 
-			{* the role and the numbers of its privileges *}
 			<header class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
 				<div class="d-flex flex-wrap align-items-baseline column-gap-2">
 					<h2 class="h5 mb-0">{$roleName}</h2>
 					<span class="text-body-secondary">{$role}</span>
 				</div>
 				<div class="d-flex flex-wrap align-items-center gap-2">
-					<span class="badge badge-subtle theme-success">{_'Allowed'}: {$allowedCount}</span>
-					<span class="badge badge-subtle theme-danger">{_'Denied'}: {$deniedCount}</span>
+					<span class="badge badge-subtle theme-success">{='Allowed'|translate}: {$allowedCount}</span>
+					<span class="badge badge-subtle theme-danger">{='Denied'|translate}: {$deniedCount}</span>
 				</div>
 			</header>
 
-			{* admin notice *}
 			<div n:if="$isAdminRole" class="alert alert-warning d-flex align-items-center gap-2 mb-3">
 				<i class="bi bi-shield-check" aria-hidden="true"></i>
-				{_'Administrator role has full access granted by default. These settings have no effect.'}
+				{='Administrator role has full access granted by default. These settings have no effect.'|translate}
 			</div>
 
 			{* permissions: the presenters on the left, the privileges of the selected one on the right *}
@@ -33,11 +29,14 @@
 
 					{* presenters: a list in a box (nav-list of the compostrap module settings), the allowed of all on the right *}
 					<div class="col-md-4 col-lg-3">
-						<nav class="nav-list nav-list-box" aria-label="{_'Presenters'}">
+						<nav class="nav-list nav-list-box" aria-label="{='Presenters'|translate}">
 							{foreach $groups as $name => $items}
-								<a n:href="resource!, role: $role, resource: $name" data-naja-history="off"
-									n:class="'ajax', 'nav-list-link', $name === $resource ? 'active'"
-									n:attr="aria-current: $name === $resource ? 'true'">
+								<a
+									n:href="resource!, role: $role, resource: $name"
+									n:attr="aria-current: $name === $resource ? 'true'"
+									class="{['ajax', 'nav-list-link', $name === $resource ? 'active']}"
+									data-naja-history="off"
+								>
 									<span class="text-truncate">{$name}</span>
 									<span class="nav-list-count">{$resourceAllowed[$name] ?? 0}/{$items|length}</span>
 								</a>
@@ -58,46 +57,53 @@
 						<div class="setting-list">
 							<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
 								<h3 class="h6 mb-0">{$resource}</h3>
-								<span class="text-body-secondary">{$items|length} {_'permissions'}</span>
+								<span class="text-body-secondary">{$items|length} {='permissions'|translate}</span>
 							</div>
 
 							{foreach $items as $item}
-								{var $inputId = "permission-{$role}-{$resource}-{$item['privilege']}"}
+								{var $inputId = 'permission-' . $role . '-' . $resource . '-' . $item['privilege']}
 
-								{* one row: the privilege, its description and labels of the kinds of places of the code that
-								   need it on one line, then the switch *}
+								{* Each row shows the privilege, description, affected code locations, and switch. *}
 								<div class="setting-row">
 									<div class="setting-row-text d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
 										<span class="fw-medium text-body-emphasis">{$item['privilege']}</span>
-										<span n:if="$item['label'] !== null" class="text-body-secondary">{_$item['label']}</span>
+										<span n:if="$item['label'] !== null" class="text-body-secondary">{$item['label']|translate}</span>
 										{foreach $kinds as $kind => [$kindLabel, $kindColor]}
-											<span n:ifset="$item['sources'][$kind]" class="badge badge-subtle theme-{$kindColor}">{_$kindLabel}</span>
+											<span
+												n:if="array_key_exists($kind, $item['sources'])"
+												class="badge badge-subtle theme-{$kindColor}"
+											>{$kindLabel|translate}</span>
 										{/foreach}
 									</div>
 
 									{if $item['inherited']}
-										{* a privilege of the neon files or of a parent role cannot be denied here: a lock instead
-										   of a switch, the reason in its tooltip *}
+										{* Privileges inherited from NEON or a parent role are locked; the tooltip explains why. *}
 										<div class="setting-row-control">
-											<span class="setting-row-locked" tabindex="0" data-tooltip="left"
-												aria-label="{_'Allowed by the ACL or a parent role, change it there.'}"><i class="bi bi-lock" aria-hidden="true"></i>{_'Inherited'}</span>
+							<span
+								class="setting-row-locked"
+								tabindex="0"
+								aria-label="{='Allowed by the ACL or a parent role, change it there.'|translate}"
+								data-tooltip="left"
+							>
+								<i class="bi bi-lock" aria-hidden="true"></i>{='Inherited'|translate}
+							</span>
 										</div>
 									{else}
-										{* the switch saves at once (PermissionToggle); the administrator and a user without
-										   the privilege "edit" only see the state *}
+										{* PermissionToggle saves immediately; administrators and users without edit privilege only see the state. *}
 										{var $isLocked = $isAdminRole || !$writeAllowed}
 										<div class="setting-row-control form-check form-switch">
 											<input
+												n:attr="checked: $item['allowed'], disabled: $isLocked"
 												type="checkbox"
 												role="switch"
 												id="{$inputId}"
-												data-naja-history="off"
 												autocomplete="off"
+												class="{['form-check-input', !$isLocked ? 'js-permission-toggle']}"
+												data-naja-history="off"
 												data-url="{link togglePermission!, role: $role, resource: $resource, privilege: $item['privilege']}"
-												n:class="'form-check-input', !$isLocked ? 'js-permission-toggle'"
-												n:attr="checked: $item['allowed'], disabled: $isLocked">
+											>
 											<label class="form-check-label" for="{$inputId}">
-												{if $item['allowed']}{_'Allowed'}{else}{_'Denied'}{/if}
+												{if $item['allowed']}{='Allowed'|translate}{else}{='Denied'|translate}{/if}
 											</label>
 										</div>
 									{/if}
@@ -109,8 +115,7 @@
 
 			{else}
 
-				{* empty state *}
-				<div class="py-5 text-center text-body-secondary">{_'No permissions found'}</div>
+				<div class="py-5 text-center text-body-secondary">{='No permissions found'|translate}</div>
 
 			{/if}
 			{/if}

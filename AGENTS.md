@@ -8,7 +8,7 @@ the static ACL of drago-ex/permission. The workspace rules are in `../AGENTS.md`
 - `migrations/`: `roles(id, name UNIQUE VARCHAR(50), title, description NULL, active)` (custom roles only; id only for the datagrid; the name is the slug and the key, the title is what the administration shows)
   and `role_privileges(role, resource, privilege)`.
 - `resources/app/Presentation/Backend/Permission`: `PermissionPresenter`, `RoleRules`, `PrivilegeList`,
-  `conf.neon`, `3.menu.neon`, `acl.neon`, `Translate/cs.neon`; `Component/Users`, `Component/Roles` and
+  `conf.neon`, `PermissionMenu` (the `MenuProvider` of drago-ui, item `permission`, section `system`, order 30, `allow` users or roles: the page only redirects), `acl.neon`, `Translate/cs.neon`; `Component/Users`, `Component/Roles` and
   `Component/Authorization` (the permissions of a role, an offcanvas of the roles page) each with its control and repository.
 - `resources/assets/naja/permission-toggle.js` + `.scss`: `PermissionToggle`.
 - `tests/RoleRules.phpt`.
@@ -27,15 +27,15 @@ the static ACL of drago-ex/permission. The workspace rules are in `../AGENTS.md`
   kept from the record on save); `RolesRepository::deleteRole()` removes the role, its privileges and its user
   rows in one transaction. A new role the ACL already knows is refused. Packages ship no permission seeds.
 - `PrivilegeList` caches per ACL resource `PrivilegeCatalog::getSources()` (privileges with the places of the code
-  by kind Page/Signal/Form) and the titles of the page templates (`{block title}{_'…'}{/block}`, read by a regex),
+  by kind Page/Signal/Form) and the titles of the page templates (`{block title}{='…'|translate}{/block}`, read by a regex),
   with `Cache::Files` of all `*.php`/`*.latte` of the presenter directory. `get()` = the privilege names;
   `getLabels()` = the parameter `permissionLabels` (merged by Nette from the `acl.neon` files of the packages,
   `[]` in `conf.neon`, passed as `labels: %permissionLabels%`) over the template titles, untranslated keys.
   A toggle is validated against `get()` and the ACL roles (not admin) before `allow()`/`deny()` and applied to the
   live ACL too, so the redrawn snippet is right.
-- Permissions of a role (`AuthorizationControl`, `Authorization.latte`): an offcanvas, not a page (user's choice: the roles grid shows by a
+- Permissions of a role (`AuthorizationControl`, `authorization.latte`): an offcanvas, not a page (user's choice: the roles grid shows by a
   shield that a role has permissions and opens them in place; the page with its select of roles is gone). The control is the child
-  `authorization` of `RolesControl` (`createComponentAuthorization()`, rendered by `{control authorization}` in `Roles.latte`). The grid column
+  `authorization` of `RolesControl` (`createComponentAuthorization()`, rendered by `{control authorization}` in `roles.latte`). The grid column
   "Permissions" (`formatPermissions()`, shown with the privilege `permissions`) is a `btn btn-xs btn-icon btn-subtle theme-primary` with
   `bi-shield` linking `authorization:open!`; the base roles, which are not in the table, open from the dropdown "Base roles" of the heading
   (`AuthorizationControl::BaseRoles`). Nothing is persistent: `handleOpen(role)`, `handleResource(role, resource)` (both

@@ -1,17 +1,18 @@
 {templateType App\Presentation\Backend\Permission\Component\BaseTemplate}
-{embed '../../../../Accessory/Widget/@offcanvas.latte', offcanvasId: $offcanvasId, size: '61rem'}
-	{block title}{_'Manage User Roles'}{/block}
+{embed '../../../../Accessory/Widget/@dialog-offcanvas.latte', id: $offcanvasId, size: '61rem'}
+	{block title}{='Manage User Roles'|translate}{/block}
 	{block body}
 		{snippet offcanvas}
 			{embed '../../../../Accessory/Widget/@form.latte', class: 'ajax', name: 'users', najaHistory: 'off'}
-				{import '../../../../Accessory/Widget/@dismiss-button.latte'}
+				{import '../../../../Accessory/Widget/@form-tom-select.latte'}
+				{import '../../../../Accessory/Widget/@dialog-dismiss.latte'}
 				{block form}
 					{* the user is shown readonly, only the roles change *}
 					{include input, name: 'userName'}
 					{* several roles at once: Tom Select of drago-ex/form; none leaves the default role "user" *}
-					{include input, type: 'select', name: 'roles', class: 'select-tom'}
+					{include tom-select, name: 'roles'}
 					<div class="col-12">
-						{include buttonDismiss, type: 'offcanvas'}
+						{include dismiss-button, type: 'offcanvas'}
 						{include submit, name: 'send'}
 					</div>
 				{/block}
@@ -20,8 +21,8 @@
 	{/block}
 {/embed}
 
-{embed '../../../../Accessory/Widget/@modal.latte', modalId: $modalId, options: [theme: 'danger', confirm: true]}
-	{block title}{_'Confirm delete'}{/block}
+{embed '../../../../Accessory/Widget/@dialog-modal.latte', id: $modalId, theme: 'danger', confirm: true}
+	{block title}{='Confirm delete'|translate}{/block}
 	{block body}
 		{snippet content}
 			{include '../@modal-body.latte'}
@@ -36,13 +37,17 @@
 
 {embed '../@datagrid-heading.latte', addButton: false}
 	{block title}
-		{_'Users data'}
+		{='Users data'|translate}
 	{/block}
 	{block subtitle}
-		{_'Assign roles to the users; a user without a role has the role user.'}
+		{='Assign roles to the users; a user without a role has the role user.'|translate}
 	{/block}
 	{block buttons}
-		<a n:if="$user->isAllowed('Backend:Permission', 'roles')" href="{plink :Backend:Permission:roles}" class="btn btn-secondary btn-sm">{_'Roles'}</a>
+		<a
+			n:if="$user->isAllowed('Backend:Permission', 'roles')"
+			href="{plink :Backend:Permission:roles}"
+			class="btn btn-secondary btn-sm"
+		>{='Roles'|translate}</a>
 	{/block}
 {/embed}
 

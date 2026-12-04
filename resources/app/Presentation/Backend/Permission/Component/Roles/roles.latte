@@ -1,17 +1,17 @@
 {templateType App\Presentation\Backend\Permission\Component\Roles\RolesTemplate}
-{embed '../../../../Accessory/Widget/@offcanvas.latte', offcanvasId: $offcanvasId, size: '61rem'}
-	{block title}{_'Manage Role'}{/block}
+{embed '../../../../Accessory/Widget/@dialog-offcanvas.latte', id: $offcanvasId, size: '61rem'}
+	{block title}{='Manage Role'|translate}{/block}
 	{block body}
 		{snippet offcanvas}
 			{embed '../../../../Accessory/Widget/@form.latte', class: 'ajax', name: 'roles', najaHistory: 'off'}
-				{import '../../../../Accessory/Widget/@dismiss-button.latte'}
+				{import '../../../../Accessory/Widget/@dialog-dismiss.latte'}
 				{block form}
 					{include input, name: 'title'}
 					{include input, name: 'name'}
 					{include input, name: 'description'}
 					{include checkbox, name: 'active', switch: true}
 					<div class="col-12">
-						{include buttonDismiss, type: 'offcanvas'}
+						{include dismiss-button, type: 'offcanvas'}
 						{include submit, name: 'send'}
 					</div>
 				{/block}
@@ -20,8 +20,8 @@
 	{/block}
 {/embed}
 
-{embed '../../../../Accessory/Widget/@modal.latte', modalId: $modalId, options: [theme: 'danger', confirm: true]}
-	{block title}{_'Confirm delete'}{/block}
+{embed '../../../../Accessory/Widget/@dialog-modal.latte', id: $modalId, theme: 'danger', confirm: true}
+	{block title}{='Confirm delete'|translate}{/block}
 	{block body}
 		{snippet content}
 			{include '../@modal-body.latte'}
@@ -39,24 +39,33 @@
 
 {embed '../@datagrid-heading.latte', addButton: $writeAllowed, permissionsAllowed: $permissionsAllowed, baseRoles: $baseRoles}
 	{block title}
-		{_'Roles data'}
+		{='Roles data'|translate}
 	{/block}
 	{block subtitle}
-		{_'Custom roles for the users and what each role may do; the base roles guest, user and admin are set in the ACL.'}
+		{='Custom roles for the users and what each role may do; the base roles guest, user and admin are set in the ACL.'|translate}
 	{/block}
 	{block buttons}
 		{* the base roles are not in the table, their privileges open from this menu *}
 		<div n:if="$permissionsAllowed" class="dropdown">
-			<button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-				<i class="bi bi-shield me-1" aria-hidden="true"></i>{_'Base roles'}
+			<button
+				type="button"
+				class="btn btn-secondary btn-sm dropdown-toggle"
+				aria-expanded="false"
+				data-bs-toggle="dropdown"
+			>
+				<i class="bi bi-shield me-1" aria-hidden="true"></i>{='Base roles'|translate}
 			</button>
 			<ul class="dropdown-menu dropdown-menu-end">
 				<li n:foreach="$baseRoles as $name => $label">
-					<a n:href="authorization:open!, role: $name" class="ajax dropdown-item" data-naja-history="off">{_$label}</a>
+					<a n:href="authorization:open!, role: $name" class="ajax dropdown-item" data-naja-history="off">{$label|translate}</a>
 				</li>
 			</ul>
 		</div>
-		<a n:if="$user->isAllowed('Backend:Permission', 'users')" href="{plink :Backend:Permission:users}" class="btn btn-secondary btn-sm">&larr; {_'Users data'}</a>
+		<a
+			n:if="$user->isAllowed('Backend:Permission', 'users')"
+			href="{plink :Backend:Permission:users}"
+			class="btn btn-secondary btn-sm"
+		>&larr; {='Users data'|translate}</a>
 	{/block}
 {/embed}
 

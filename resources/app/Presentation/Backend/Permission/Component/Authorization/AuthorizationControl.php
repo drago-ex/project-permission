@@ -53,9 +53,9 @@ class AuthorizationControl extends BaseControl
 	public function render(): void
 	{
 		$template = $this->template;
-		$template->setFile(__DIR__ . '/Authorization.latte');
+		$template->setFile(__DIR__ . '/authorization.latte');
 		$template->setTranslator($this->translator);
-		$template->offcanvasId = $this->getUniqueIdComponent(self::Offcanvas);
+		$template->offcanvasId = $this->getDialogId(self::Offcanvas);
 		// without the privilege the toggles are shown, but cannot be clicked
 		$template->writeAllowed = $this->isAllowed('edit');
 
@@ -113,7 +113,7 @@ class AuthorizationControl extends BaseControl
 	public function handleOpen(string $role): void
 	{
 		$this->setRole($role);
-		$this->offCanvasComponent('permissions');
+		$this->openOffcanvas('permissions');
 	}
 
 

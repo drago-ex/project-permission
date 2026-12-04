@@ -46,7 +46,7 @@ class RolesControl extends BaseControl
 		assert($template instanceof RolesTemplate);
 		$template->permissionsAllowed = $this->isAllowed('permissions');
 		$template->baseRoles = AuthorizationControl::BaseRoles;
-		$template->setFile(__DIR__ . '/Roles.latte');
+		$template->setFile(__DIR__ . '/roles.latte');
 		$template->render();
 	}
 
@@ -265,7 +265,7 @@ class RolesControl extends BaseControl
 			$this->addRedraw($this->snippetMessage);
 
 			$form->reset();
-			$this->closeComponent();
+			$this->closeDialogs();
 			$this['dataGrid']->redrawDataGrid();
 
 		} catch (\Throwable $e) {
