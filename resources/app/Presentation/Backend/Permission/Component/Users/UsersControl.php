@@ -10,9 +10,13 @@ use Drago\Application\UI\Alert;
 use Drago\Datagrid\DataGrid;
 use Drago\Datagrid\Exception\InvalidColumnException;
 use Drago\Datagrid\Exception\InvalidConfigurationException;
-use Drago\Permission\Access;
+use Drago\Permission\Edit;
 use Drago\Permission\Role;
+use Drago\Permission\View;
+use Nette\Application\Attributes\Persistent;
 use Nette\Application\Attributes\Requires;
+use Nette\Application\BadRequestException;
+use Nette\Application\ForbiddenRequestException;
 use Nette\Application\UI\Form;
 use Nette\Application\UI\InvalidLinkException;
 use Nette\Security\Permission;
@@ -22,9 +26,17 @@ use Tracy\Debugger;
 use Tracy\ILogger;
 
 
-/** The roles of the users: every user is listed, one without a role has the default role "user". */
+/**
+ * The roles of the users: every user is listed, one without a role has the default role "user". Users are not added
+ * here, the form only edits the roles of the user of the persistent id (Nette best-practices/creating-editing-form).
+ */
 class UsersControl extends BaseControl
 {
+	/** The user whose roles are edited. */
+	#[Persistent]
+	public ?int $id = null;
+
+
 	public function __construct(
 		public Factory $factory,
 		private readonly UserRepository $userRepository,
@@ -43,18 +55,20 @@ class UsersControl extends BaseControl
 	}
 
 
-	/** @throws Exception */
+	/**
+	 * Opens the form with the roles of the user; the id is set before the form is created.
+	 * @throws Exception
+	 * @throws BadRequestException
+	 */
+	#[Edit]
 	#[Requires(ajax: true)]
 	public function handleEdit(int $id): void
 	{
 		$this->getItemTitle($id) ?? $this->error();
-		$form = $this->getComponent('users');
-		$form->setDefaults([
-			UsersValues::Id => $id,
+		$this->id = $id;
+		$this->getComponent('users')->setDefaults([
 			UsersValues::Roles => $this->userRolesRepository->getRoles($id),
 		]);
-
-		$this->setEditMode($form);
 		$this->redrawOffCanvas();
 	}
 
@@ -96,14 +110,14 @@ class UsersControl extends BaseControl
 	}
 
 
-	#[Access('edit')]
+	/**
+	 * The form of the roles of a user; its submit needs only the page, editSucceeded() checks the privilege.
+	 * @throws Exception
+	 */
+	#[View]
 	protected function createComponentUsers(): Form
 	{
 		$form = $this->factory->create();
-
-		$form->addHidden(UsersValues::Id)
-			->setRequired()
-			->addRule($form::Integer);
 
 		// the edited user, only shown: omitted from the values, so a changed value is never used
 		$form->addTextInput(UsersValues::UserName, 'Name')
@@ -118,12 +132,10 @@ class UsersControl extends BaseControl
 			->setHtmlAttribute('placeholder', $this->translate('Select role'));
 
 		$form->addSubmit('send', 'Send');
-		$form->onSuccess[] = $this->processUserRolesForm(...);
-		// errors found on the server (also those added by processUserRolesForm()) are shown in the open offcanvas
-		$form->onError[] = function (Form $form): void {
-			$this->setEditMode($form);
-			$this->redrawOffCanvas();
-		};
+		$this->setEditMode($form);
+		$form->onSuccess[] = $this->editSucceeded(...);
+		// errors found on the server (also those added by editSucceeded()) are shown in the open offcanvas
+		$form->onError[] = fn() => $this->redrawOffCanvas();
 		return $form;
 	}
 
@@ -166,26 +178,32 @@ class UsersControl extends BaseControl
 
 
 	/**
-	 * The form edits the roles of one user, shown readonly. Also after a server error, when the form is drawn again
-	 * from the submitted values.
+	 * The form edits the roles of the user of the id, shown readonly.
 	 * @throws Exception
 	 */
 	private function setEditMode(Form $form): void
 	{
 		$this->getFormComponent($form, 'send')?->setCaption('Edit roles');
-		$id = (int) $form->getComponent(UsersValues::Id)->getValue();
-		$this->getFormComponent($form, UsersValues::UserName)?->setValue($this->getItemTitle($id));
+		if ($this->id !== null) {
+			$this->getFormComponent($form, UsersValues::UserName)?->setValue($this->getItemTitle($this->id));
+		}
 	}
 
 
 	/**
+	 * Sets the roles of the user of the persistent id, who must exist (a URL can be forged).
+	 * @throws Exception
+	 * @throws BadRequestException
+	 * @throws ForbiddenRequestException
 	 * @throws InvalidLinkException
-	 * @throws Throwable
 	 */
-	private function processUserRolesForm(Form $form, UsersValues $values): void
+	private function editSucceeded(Form $form, UsersValues $values): void
 	{
+		$this->requireAllowed('edit');
+		$id = (int) $this->id;
+		$this->getItemTitle($id) ?? $this->error();
 		try {
-			$this->userRolesRepository->setRoles($values->id, $values->roles);
+			$this->userRolesRepository->setRoles($id, $values->roles);
 
 		} catch (\Throwable $e) {
 			Debugger::log($e, ILogger::EXCEPTION);
@@ -196,6 +214,7 @@ class UsersControl extends BaseControl
 		$this->addFlashMessage('Update successful.', Alert::Success);
 		$this->addRedraw($this->snippetMessage);
 
+		$this->id = null;
 		$form->reset();
 		$this->closeDialogs();
 		$this['dataGrid']->redrawDataGrid();

@@ -7,6 +7,9 @@ use App\Presentation\Backend\Permission\Component\BaseTemplate;
 
 class AuthorizationTemplate extends BaseTemplate
 {
+	/** The user may change the privileges (setPermissions); otherwise the toggles are only shown. */
+	public bool $writeAllowed = false;
+
 	/** The role whose privileges are shown, empty while the offcanvas is closed. */
 	public string $role = '';
 

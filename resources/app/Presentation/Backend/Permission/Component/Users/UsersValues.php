@@ -7,12 +7,8 @@ use Drago\Utils\ExtraArrayHash;
 
 class UsersValues extends ExtraArrayHash
 {
-	public const string Id = 'id',
-		UserName = 'userName',
+	public const string UserName = 'userName',
 		Roles = 'roles';
-
-	/** The edited user. */
-	public int $id;
 
 	/** @var list<string> role names; none leaves the user with the default role "user" */
 	public array $roles = [];

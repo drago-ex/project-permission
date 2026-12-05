@@ -83,6 +83,8 @@
 # descriptions of the privileges (permissionLabels in acl.neon)
 "Viewing the permissions of roles": "Zobrazení oprávnění rolí"
 "Activating and deactivating roles": "Aktivace a deaktivace rolí"
-"Managing roles, user roles and permissions (adding and editing)": "Správa rolí, rolí uživatelů a oprávnění (přidání a úprava)"
+"Adding roles": "Přidávání rolí"
+"Editing roles and the roles of users": "Úprava rolí a rolí uživatelů"
+"Changing the permissions of roles": "Změna oprávnění rolí"
 "Deleting roles and removing the roles of users": "Mazání rolí a odebírání rolí uživatelům"
 "Exporting roles and users to CSV": "Export rolí a uživatelů do CSV"

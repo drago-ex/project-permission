@@ -85,7 +85,8 @@ readonly class PrivilegeList
 
 
 	/**
-	 * The titles of the page templates, the translation keys of {block title}{='…'|translate}{/block}.
+	 * The titles of the page templates, the translation keys of {block title}{='…'|translate}{/block}; the template
+	 * is one of the page sources (the privilege view has default.latte).
 	 * @param array<string, array<string, list<string>>> $sources
 	 * @return array<string, string>
 	 */
@@ -93,8 +94,9 @@ readonly class PrivilegeList
 	{
 		$titles = [];
 		foreach ($sources as $privilege => $kinds) {
-			$file = "$dir/$privilege.latte";
-			if (!isset($kinds[PrivilegeCatalog::Page]) || !is_file($file)) {
+			$templates = preg_grep('~\.latte$~', $kinds[PrivilegeCatalog::Page] ?? []);
+			$file = $templates !== false && $templates !== [] ? $dir . '/' . reset($templates) : null;
+			if ($file === null || !is_file($file)) {
 				continue;
 			}
 

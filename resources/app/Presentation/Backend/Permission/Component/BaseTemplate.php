@@ -12,5 +12,4 @@ class BaseTemplate extends ExtraTemplate
 
 	/** @var list<string> */
 	public array $deleteTitles = [];
-	public bool $writeAllowed = false;
 }

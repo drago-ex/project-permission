@@ -12,13 +12,18 @@ use Drago\Datagrid\DataGrid;
 use Drago\Datagrid\Exception\InvalidColumnException;
 use Drago\Datagrid\Exception\InvalidConfigurationException;
 use Drago\Form\Autocomplete;
-use Drago\Permission\Access;
+use Drago\Permission\Add;
+use Drago\Permission\Edit;
+use Drago\Permission\Privilege;
+use Drago\Permission\View;
+use Nette\Application\Attributes\Persistent;
 use Nette\Application\Attributes\Requires;
+use Nette\Application\BadRequestException;
+use Nette\Application\ForbiddenRequestException;
 use Nette\Application\UI\Form;
 use Nette\Application\UI\InvalidLinkException;
 use Nette\Security\Permission;
 use Nette\Utils\Html;
-use RuntimeException;
 use Throwable;
 use Tracy\Debugger;
 use Tracy\ILogger;
@@ -26,10 +31,16 @@ use Tracy\ILogger;
 
 /**
  * The custom roles; the base roles (guest, user, admin) of the ACL neon files are not listed. The privileges
- * of a role open in the offcanvas of the component "authorization".
+ * of a role open in the offcanvas of the component "authorization". One form adds and edits a role, as Nette
+ * recommends (best-practices/creating-editing-form): the id of the edited role is persistent and decides the handler.
  */
 class RolesControl extends BaseControl
 {
+	/** The role being edited, null while adding. */
+	#[Persistent]
+	public ?int $id = null;
+
+
 	public function __construct(
 		public Factory $factory,
 		private readonly RolesRepository $rolesRepository,
@@ -45,6 +56,7 @@ class RolesControl extends BaseControl
 		$template = $this->createRender();
 		assert($template instanceof RolesTemplate);
 		$template->permissionsAllowed = $this->isAllowed('permissions');
+		$template->addAllowed = $this->isAllowed('add');
 		$template->baseRoles = AuthorizationControl::BaseRoles;
 		$template->setFile(__DIR__ . '/roles.latte');
 		$template->render();
@@ -57,6 +69,7 @@ class RolesControl extends BaseControl
 	 * @throws Exception
 	 * @throws InvalidLinkException
 	 */
+	#[Privilege('activate')]
 	#[Requires(methods: 'POST', ajax: true)]
 	public function handleActivate(int $id, bool $active = true): void
 	{
@@ -68,14 +81,28 @@ class RolesControl extends BaseControl
 	}
 
 
-	/** @throws Exception */
+	/** Opens the empty form for a new role. */
+	#[Add]
+	#[Requires(ajax: true)]
+	public function handleAdd(): void
+	{
+		$this->id = null;
+		$this->redrawOffCanvas();
+	}
+
+
+	/**
+	 * Opens the form with the role; the id is set before the form is created, so it gets editSucceeded().
+	 * @throws Exception
+	 * @throws BadRequestException
+	 */
+	#[Edit]
 	#[Requires(ajax: true)]
 	public function handleEdit(int $id): void
 	{
 		$role = $this->rolesRepository->table->get($id)->record() ?? $this->error();
-		$form = $this->getComponent('roles');
-		$form->setDefaults($role);
-		$this->setEditMode($form);
+		$this->id = $id;
+		$this->getComponent('roles')->setDefaults($role);
 		$this->redrawOffCanvas();
 	}
 
@@ -151,7 +178,8 @@ class RolesControl extends BaseControl
 	}
 
 
-	#[Access('edit')]
+	/** The form of a role; its submit needs only the page, addSucceeded() and editSucceeded() check their privilege. */
+	#[View]
 	protected function createComponentRoles(): Form
 	{
 		$form = $this->factory->create();
@@ -177,20 +205,14 @@ class RolesControl extends BaseControl
 		$form->addCheckbox(RolesValues::Active, 'Active')
 			->setDefaultValue(true);
 
-		$form->addHidden('id')
-			->setNullable()
-			->addRule($form::Integer);
-
 		$form->addSubmit('send', 'Send');
-		$form->onSuccess[] = $this->processRoleForm(...);
-		// errors found on the server (also those added by processRoleForm()) are shown in the open offcanvas
-		$form->onError[] = function (Form $form): void {
-			if ((int) $form->getComponent('id')->getValue() > 0) {
-				$this->setEditMode($form);
-			}
+		if ($this->id !== null) {
+			$this->setEditMode($form);
+		}
 
-			$this->redrawOffCanvas();
-		};
+		$form->onSuccess[] = $this->id === null ? $this->addSucceeded(...) : $this->editSucceeded(...);
+		// errors found on the server (also those added by saveRole()) are shown in the open offcanvas
+		$form->onError[] = fn() => $this->redrawOffCanvas();
 		return $form;
 	}
 
@@ -232,10 +254,7 @@ class RolesControl extends BaseControl
 	}
 
 
-	/**
-	 * The form edits a role: its name is the key of the user roles and the privileges, so it cannot be changed.
-	 * Also after a server error, when the form is drawn again from the submitted values.
-	 */
+	/** The form edits a role: its name is the key of the user roles and the privileges, so it cannot be changed. */
 	private function setEditMode(Form $form): void
 	{
 		$this->getFormComponent($form, RolesValues::Name)?->setHtmlAttribute('readonly');
@@ -243,35 +262,56 @@ class RolesControl extends BaseControl
 	}
 
 
-	private function processRoleForm(Form $form, RolesValues $values): void
+	/**
+	 * Inserts a new role, unless it is a base role or a role of the neon files, which it would shadow.
+	 * @throws ForbiddenRequestException
+	 */
+	private function addSucceeded(Form $form, RolesValues $values): void
+	{
+		$this->requireAllowed('add');
+		if ($this->isKnownRole($values->name)) {
+			$form->addError('This role already exists.');
+			return;
+		}
+
+		$values->id = null;
+		$this->saveRole($form, $values, 'Insert successful.');
+	}
+
+
+	/**
+	 * Updates the role of the persistent id, which must exist (a URL can be forged); its name is kept, whatever
+	 * the request sends.
+	 * @throws Exception
+	 * @throws BadRequestException
+	 */
+	private function editSucceeded(Form $form, RolesValues $values): void
+	{
+		$this->requireAllowed('edit');
+		$role = $this->rolesRepository->table->get((int) $this->id)->record() ?? $this->error();
+		$values->id = $role->id;
+		$values->name = $role->name;
+		$this->saveRole($form, $values, 'Update successful.');
+	}
+
+
+	/** Saves the role, then closes the form and leaves the edit (the id), so the next links add again. */
+	private function saveRole(Form $form, RolesValues $values, string $message): void
 	{
 		try {
-			if ($values->id > 0) {
-				// the name is kept, whatever the request sends
-				$original = $this->rolesRepository->table->get($values->id)->record()
-					?? throw new RuntimeException('The role does not exist.', 1);
-				$values->name = $original->name;
-
-			} elseif ($this->isKnownRole($values->name)) {
-				// a base role or a role of the neon files would be shadowed
-				throw new RuntimeException('This role already exists.', 1);
-			}
-
-			$message = $values->id > 0 ? 'Update successful.' : 'Insert successful.';
-
 			$this->rolesRepository->table->save($values);
 			$this->roleRules->clean();
 			$this->addFlashMessage($message, Alert::Success);
 			$this->addRedraw($this->snippetMessage);
 
+			$this->id = null;
 			$form->reset();
 			$this->closeDialogs();
 			$this['dataGrid']->redrawDataGrid();
 
 		} catch (\Throwable $e) {
-			// code 1 is a message for the user, 1062 a duplicate role; anything else is unexpected and gets logged
+			// 1062 is a duplicate role; anything else is unexpected and gets logged
 			$form->addError(match ($e->getCode()) {
-				1 => $e->getMessage(),
 				1062 => 'This role already exists.',
 				default => $this->logUnexpected($e),
 			});

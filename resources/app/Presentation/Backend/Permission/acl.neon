@@ -3,8 +3,10 @@ parameters:
 	# descriptions for the permissions page of drago-ex/project-permission
 	permissionLabels:
 		Backend:Permission:
+			add: Adding roles
+			edit: Editing roles and the roles of users
 			permissions: Viewing the permissions of roles
-			edit: 'Managing roles, user roles and permissions (adding and editing)'
+			setPermissions: Changing the permissions of roles
 			activate: Activating and deactivating roles
 			delete: Deleting roles and removing the roles of users
 			export: Exporting roles and users to CSV

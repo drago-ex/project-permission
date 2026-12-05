@@ -8,7 +8,7 @@ use App\Presentation\Backend\Permission\Component\Roles\RolesRepository;
 use App\Presentation\Backend\Permission\PrivilegeList;
 use App\Presentation\Backend\Permission\RoleRules;
 use Dibi\Exception;
-use Drago\Permission\Access;
+use Drago\Permission\Privilege;
 use Drago\Permission\Role;
 use Nette\Application\Attributes\Requires;
 use Nette\Application\BadRequestException;
@@ -57,7 +57,7 @@ class AuthorizationControl extends BaseControl
 		$template->setTranslator($this->translator);
 		$template->offcanvasId = $this->getDialogId(self::Offcanvas);
 		// without the privilege the toggles are shown, but cannot be clicked
-		$template->writeAllowed = $this->isAllowed('edit');
+		$template->writeAllowed = $this->isAllowed('setPermissions');
 
 		// the closed offcanvas is empty
 		$role = $this->role;
@@ -108,7 +108,7 @@ class AuthorizationControl extends BaseControl
 	 * Opens the privileges of a role (the shield of the roles grid, the menu of the base roles).
 	 * @throws BadRequestException
 	 */
-	#[Access('permissions')]
+	#[Privilege('permissions')]
 	#[Requires(ajax: true)]
 	public function handleOpen(string $role): void
 	{
@@ -121,7 +121,7 @@ class AuthorizationControl extends BaseControl
 	 * Shows the privileges of another presenter.
 	 * @throws BadRequestException
 	 */
-	#[Access('permissions')]
+	#[Privilege('permissions')]
 	#[Requires(ajax: true)]
 	public function handleResource(string $role, string $resource): void
 	{
@@ -137,7 +137,7 @@ class AuthorizationControl extends BaseControl
 	 * @throws Exception
 	 * @throws Throwable
 	 */
-	#[Access('edit')]
+	#[Privilege('setPermissions')]
 	#[Requires(methods: 'POST', ajax: true)]
 	public function handleTogglePermission(string $role, string $resource, string $privilege): void
 	{

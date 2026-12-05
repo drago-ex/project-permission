@@ -5,8 +5,9 @@ namespace App\Presentation\Backend\Permission\Component;
 use Drago\Application\UI\Alert;
 use Drago\Application\UI\ExtraControl;
 use Drago\Datagrid\DataGrid;
-use Drago\Permission\Access;
 use Drago\Permission\AccessCheck;
+use Drago\Permission\Delete;
+use Drago\Permission\View;
 use Drago\UI\Dialog;
 use Nette\Application\Attributes\Requires;
 use Nette\Application\UI\Form;
@@ -41,26 +42,16 @@ abstract class BaseControl extends ExtraControl
 		$template->offcanvasId = $this->getDialogId(self::Offcanvas);
 		$template->modalId = $this->getDialogId(self::Modal);
 		$template->deleteTitles = $this->deleteTitles;
-		$template->writeAllowed = $this->isAllowed('edit');
 		return $template;
 	}
 
 
 	/** Only opens the dialog, the page is enough; its form is checked. */
-	#[Access]
+	#[View]
 	#[Requires(ajax: true)]
 	public function handleOpenModal(): void
 	{
 		$this->redrawModal();
-	}
-
-
-	/** Only opens the offcanvas, the page is enough; its form is checked. */
-	#[Access]
-	#[Requires(ajax: true)]
-	public function handleOpenOffcanvas(): void
-	{
-		$this->redrawOffCanvas();
 	}
 
 
@@ -69,6 +60,7 @@ abstract class BaseControl extends ExtraControl
 	 * of the dialog posts their ids to delete().
 	 * @param array<mixed> $ids
 	 */
+	#[Delete]
 	#[Requires(ajax: true)]
 	public function handleDelete(array $ids): void
 	{
@@ -113,6 +105,7 @@ abstract class BaseControl extends ExtraControl
 	abstract protected function getItemTitle(int $id): ?string;
 
 
+	#[Delete]
 	protected function createComponentDelete(): Form
 	{
 		$form = $this->factory->createDelete();

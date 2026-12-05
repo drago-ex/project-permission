@@ -39,7 +39,7 @@ the static ACL of drago-ex/permission. The workspace rules are in `../AGENTS.md`
   "Permissions" (`formatPermissions()`, shown with the privilege `permissions`) is a `btn btn-xs btn-icon btn-subtle theme-primary` with
   `bi-shield` linking `authorization:open!`; the base roles, which are not in the table, open from the dropdown "Base roles" of the heading
   (`AuthorizationControl::BaseRoles`). Nothing is persistent: `handleOpen(role)`, `handleResource(role, resource)` (both
-  `#[Access('permissions')]`) and `handleTogglePermission(role, resource, privilege)` (`#[Access('edit')]`, POST) get the role and the presenter
+  `#[Privilege('permissions')]`) and `handleTogglePermission(role, resource, privilege)` (`#[Privilege('setPermissions')]`, POST) get the role and the presenter
   with every signal, `setRole()` refuses a role the ACL does not know, and each redraws only the snippet `permissions` inside the offcanvas
   (the closed offcanvas renders empty). Two columns: presenters on the left (`nav-list`, `allowed/total` from `resourceAllowed`, `col-md-4 col-lg-3`), privileges
   of the selected one on the right (the first one when unknown). Each privilege is one line: its name, the translated description and its labels
@@ -58,16 +58,26 @@ the static ACL of drago-ex/permission. The workspace rules are in `../AGENTS.md`
   edits roles, no role means `user`; delete takes all roles.
 - Role titles and descriptions and user names are data, never translated (`Html::el()->setText()`); base role labels are
   translated (Guest, User, Administrator).
-- `PermissionPresenter::checkRequirements()` redirects `default` (the menu item) to `users`, or to `roles` without
-  the `users` privilege; there is no `default` page.
+- `PermissionPresenter::checkRequirements()` redirects the action `default` (the menu item) to `users`, or to `roles`
+  without the `users` privilege; there is no page of the privilege `view`.
+- `PrivilegeList` describes a page without a label by the title of its template, taken from the page sources of
+  `PrivilegeCatalog` (the privilege `view` has `default.latte`).
 
 ## Permissions
-Privileges of `Backend:Permission`: pages `users`, `roles`; `permissions` (opening the permissions of a role) and `activate` (the state of a role), both described in `acl.neon`; `edit` (forms with `#[Access('edit')]`
-on their factories, toggles, the Edit of the row menu); `delete` (dialog, `delete` form, the Delete of the row menu and of the bar);
-`export` (CSV of roles and users).
-`BaseControl::handleOpenModal/OpenOffcanvas` are `#[Access]` (page enough).
-`BaseControl` uses `AccessCheck`; `$writeAllowed` = `isAllowed('edit')`, grid actions
-`setVisible($this->isAllowed(...))`.
+Privileges of `Backend:Permission` (attributes of drago-ex/permission): pages `users`, `roles`; `add` (`handleAdd` of
+the roles, `#[Add]`, the button of the heading by `$addAllowed`); `edit` (`handleEdit` of roles and users, `#[Edit]`,
+the Edit of the row menu); `permissions` (opening the permissions of a role); `setPermissions` (the toggles,
+`$writeAllowed` of `AuthorizationTemplate`); `activate` (the state of a role, `#[Privilege('activate')]`); `delete`
+(`#[Delete]`: dialog, `delete` form, the Delete of the row menu and of the bar); `export` (CSV of roles and users); all
+described in `acl.neon`. `BaseControl::handleOpenModal` and the submit of the forms need only the page (`#[View]`).
+`BaseControl` uses `AccessCheck`; grid actions `setVisible($this->isAllowed(...))`.
+
+One form adds and edits a role, as Nette recommends (best-practices/creating-editing-form): `RolesControl` has
+`#[Persistent] public ?int $id` (no hidden `id` field); `handleAdd()` sets it to null, `handleEdit()` sets it before the
+form is created; the factory makes the name readonly while editing and attaches `addSucceeded()` (refuses a role the ACL
+already knows) or `editSucceeded()` (loads the role of the id, `error()` for a missing one, keeps its name), each
+starting with `requireAllowed()`; `saveRole()` sets the id back to null. `UsersControl` only edits: its persistent `id`
+is the user, `editSucceeded()` checks `edit` and that the user exists; users are not added here (no add button).
 
 Every grid has inline filters and no row click that opens the form: a row has a menu of three dots (row actions of drago-ex/datagrid, `addActionEdit()` and `addActionDelete()`, the latter calls `handleDelete([$id])`), the bar under the table has the bulk actions (roles and users: Export, Delete), a click anywhere on a row chooses it (`setRowClickAction('select')`), states are badges that are only read (`setBadges()`). The name of a row or bulk action is its privilege, and the control has a `handle<Name>()` method the callback calls, so `PrivilegeCatalog` finds the privilege; `export` comes from `DataGrid::handleExport()`. `BaseControl::handleDelete(array $ids)` opens one confirmation for all chosen items (`$deleteTitles`, the hidden field `ids` of the delete form) and `deleteItem()` runs for each.
 

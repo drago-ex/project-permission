@@ -66,8 +66,8 @@ admin and the `acl.neon` files of the packages. The administration adds:
 - **privileges** of a role on a presenter, also for the base roles `user` and `guest`,
 - **roles of users**; a user may have more roles, a user without one is `user`.
 
-The privileges offered are read from the code of the presenters: their pages (`default`, `edit`, …) and signals
-(`delete`, `approveComment`, …), so a new page or button of any package shows up by itself. What the ACL files or
+The privileges offered are read from the code of the presenters: their pages (`view` for the default one, other
+pages by their name) and signals and forms (`add`, `edit`, `delete`, `approveComment`, …), so a new page or button of any package shows up by itself. What the ACL files or
 a parent role already allow is shown as inherited and locked; the administrator is allowed everything.
 
 The list of roles shows each role with its title, its system name, a description and
@@ -104,7 +104,8 @@ The menu item comes from `Backend/Permission/PermissionMenu.php` (a `MenuProvide
 ## Permissions
 
 - The pages are checked by the privileges `users` and `roles` of `Backend:Permission`, opening the permissions
-  of a role by `permissions`, its state by `activate`, the changes by `edit` and `delete`.
+  of a role by `permissions`, changing them by `setPermissions`, the state of a role by `activate`, adding roles by
+  `add`, editing roles and the roles of users by `edit`, deleting by `delete`, exporting to CSV by `export`.
 - Whoever may edit the roles of users can give any role, including `admin`; give `edit` only to administrators.
 - The base roles come from the ACL files and cannot be changed here. The name of a custom role is its key, so
   it cannot be changed; its title and description can.
