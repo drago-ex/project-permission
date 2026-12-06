@@ -18,7 +18,7 @@
 		"drago-ex/project-auth": "^2.0",
 		"drago-ex/project-backend": "^1.0",
 		"drago-ex/drago-ui": "^1.0",
-		"drago-ex/datagrid": "^2.0",
+		"drago-ex/datagrid": "^3.0",
 		"nette/caching": "^3.3",
 		"nette/utils": "^4.0",
 		"tracy/tracy": "^2.10"

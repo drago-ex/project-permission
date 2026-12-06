@@ -59,9 +59,9 @@ the static ACL of drago-ex/permission. The workspace rules are in `../AGENTS.md`
 - Role titles and descriptions and user names are data, never translated (`Html::el()->setText()`); base role labels are
   translated (Guest, User, Administrator).
 - `PermissionPresenter::checkRequirements()` redirects the action `default` (the menu item) to `users`, or to `roles`
-  without the `users` privilege; there is no page of the privilege `view`.
+  without the `users` privilege; there is no page of the privilege `default`.
 - `PrivilegeList` describes a page without a label by the title of its template, taken from the page sources of
-  `PrivilegeCatalog` (the privilege `view` has `default.latte`).
+  `PrivilegeCatalog` (the privilege `default` has `default.latte`).
 
 ## Permissions
 Privileges of `Backend:Permission` (attributes of drago-ex/permission): pages `users`, `roles`; `add` (`handleAdd` of

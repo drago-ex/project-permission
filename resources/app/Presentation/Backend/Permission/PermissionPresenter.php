@@ -25,7 +25,7 @@ class PermissionPresenter extends BackendPresenter
 	/**
 	 * The module has no page of its own: its address (the menu link) opens the roles of users, which link to the roles,
 	 * or the roles for a user who may only see those. Here, because Nette checks the requirements before the onStartup
-	 * handlers, where the ACL check (there is no page of the privilege "view") runs; the opened page checks the access itself.
+	 * handlers, where the ACL check (there is no page of the privilege "default") runs; the opened page checks the access itself.
 	 */
 	public function checkRequirements(ReflectionClass|ReflectionMethod $element): void
 	{

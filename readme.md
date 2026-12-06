@@ -66,8 +66,8 @@ admin and the `acl.neon` files of the packages. The administration adds:
 - **privileges** of a role on a presenter, also for the base roles `user` and `guest`,
 - **roles of users**; a user may have more roles, a user without one is `user`.
 
-The privileges offered are read from the code of the presenters: their pages (`view` for the default one, other
-pages by their name) and signals and forms (`add`, `edit`, `delete`, `approveComment`, …), so a new page or button of any package shows up by itself. What the ACL files or
+The privileges offered are read from the code of the presenters: their pages (by the names of their actions and
+templates, `default`) and signals and forms (`add`, `edit`, `delete`, `approveComment`, …), so a new page or button of any package shows up by itself. What the ACL files or
 a parent role already allow is shown as inherited and locked; the administrator is allowed everything.
 
 The list of roles shows each role with its title, its system name, a description and
