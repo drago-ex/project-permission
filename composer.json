@@ -15,7 +15,6 @@
 		"drago-ex/migration": "^1.0",
 		"drago-ex/permission": "^3.0",
 		"drago-ex/translator": "^5.0",
-		"drago-ex/project-auth": "^2.0",
 		"drago-ex/project-backend": "^1.0",
 		"drago-ex/drago-ui": "^1.0",
 		"drago-ex/datagrid": "^3.0",
@@ -32,11 +31,12 @@
 		"drago-tools": {
 			"install": {
 				"copy": {
+					"resources/app/Model": "app/Model",
 					"resources/app/Presentation/Backend": "app/Presentation/Backend",
 					"resources/assets/naja": "assets/naja"
 				}
 			},
-			"migration-priority": 20
+			"migration-priority": 5
 		},
 		"drago-translator": {
 			"translation": "app/Presentation/Backend/Permission/Translate"

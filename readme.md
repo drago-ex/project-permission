@@ -24,16 +24,18 @@ where you adapt them. Add its scripts and styles as [Assets](#assets) shows and 
 
 ## Database
 
-The migrations create the tables `roles` (custom roles with a title, a description and a state) and `role_privileges` (role, resource,
-privilege); the roles of users are in `user_roles` of [drago-ex/project-auth](https://github.com/drago-ex/project-auth),
-so the migrations run after it:
+The migrations create the tables `users` (the id, the name and the email of a user, the email
+empty when the sign-in does not know it), `roles` (custom roles with a title, a
+description and a state), `role_privileges` (role, resource, privilege) and `user_roles` (the roles of users, by
+name). The package does not sign anybody in: the sign-in of the project adds its own columns to `users` (see
+[Sign-in](#sign-in)), so its migrations run after these:
 
 ```bash
 php vendor/bin/migration db:migrate --packages
 ```
 
-The tables start empty; without custom roles and privileges only the ACL files apply. `bin/project-setup` of Drago
-Project runs the migrations for you.
+The tables start empty; without custom roles and privileges only the ACL files apply, and a user without a role is
+`user`. `bin/project-setup` of Drago Project runs the migrations for you.
 
 ## Assets
 
@@ -56,6 +58,16 @@ and its styles in `assets/admin.scss`:
 
 The lists of users and roles come from [drago-ex/datagrid](https://github.com/drago-ex/datagrid), set up in
 `admin.js` and `admin.scss`.
+
+## Roles of Users
+
+A sign-in package creates the users and reads their roles for the identity from
+`App\Model\User\UserRoleRepository`, and the permission administration sets them. A role can also be given in code:
+
+```php
+$userRoleRepository->addRole($userId, Drago\Permission\Role::Admin);
+$userRoleRepository->getRoles($userId); // list of role names
+```
 
 ## How It Works
 
@@ -101,10 +113,48 @@ description with parentheses, NEON would read it as an entity. Without this pack
 The menu item comes from `Backend/Permission/PermissionMenu.php` (a `MenuProvider`) of
 [Drago UI](https://github.com/drago-ex/drago-ui).
 
+## Sign-in
+
+The package signs nobody in and does not depend on any way of signing in. So that a project without a sign-in can
+be tried, the administration is open to the guest: `Backend:Admin` of
+[Project Backend](https://github.com/drago-ex/project-backend), `Backend:Menu` of
+[Drago UI](https://github.com/drago-ex/drago-ui) and `Backend:Permission` of this package allow `guest` in their
+`acl.neon`. Whoever opens such a project can change the roles and permissions of everybody, so do not put it on the
+internet without a sign-in.
+
+To require a sign-in and let the real roles and permissions decide:
+
+1. Remove the rule for guests from the `acl.neon` files of the administration,
+   `app/Presentation/Backend/Admin/acl.neon`, `app/Presentation/Backend/Menu/acl.neon` and
+   `app/Presentation/Backend/Permission/acl.neon`; the resource and the descriptions of the privileges stay:
+
+   ```neon
+   security:
+   	resources:
+   		Backend:Permission:
+
+   	# remove for a project with a sign-in
+   	rules:
+   		allow:
+   			- [guest, Backend:Permission]
+   ```
+
+2. Give the guest a sign-in page: the ACL check of [Drago Permission](https://github.com/drago-ex/permission)
+   sends a guest who opens a closed page to `:Sign:in` with a backlink (`signInDestination()` of its trait
+   `Authorization` changes the target), so the presenter of the sign-in allows `guest` in its own `acl.neon`.
+3. Put the roles of the user into the identity when signing in: `UserRoleRepository::getRoles()`, or `user` when
+   the user has none (see [Roles of Users](#roles-of-users)).
+4. Keep the users in the table `users`: the sign-in adds the columns it needs (`ALTER TABLE users ADD …`) by
+   a migration that runs after the migrations of this package (`migration-priority` higher than 5).
+
+A sign-in package can do the first step on its installation, by replacing these files with ones without the rule.
+Then a guest goes to the sign-in, the administrator is allowed everything, another role only what the permissions
+page gives it, and a signed-in user without such a privilege gets the error 403.
+
 ## Permissions
 
 - The pages are checked by the privileges `users` and `roles` of `Backend:Permission`, opening the permissions
-  of a role by `permissions`, changing them by `setPermissions`, the state of a role by `activate`, adding roles by
+  of a role by `permissions`, changing them by `setPermissions`, the state of a role by `activate`, adding roles and giving them to users by
   `add`, editing roles and the roles of users by `edit`, deleting by `delete`, exporting to CSV by `export`.
 - Whoever may edit the roles of users can give any role, including `admin`; give `edit` only to administrators.
 - The base roles come from the ACL files and cannot be changed here. The name of a custom role is its key, so

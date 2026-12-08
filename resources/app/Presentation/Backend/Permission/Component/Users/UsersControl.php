@@ -2,6 +2,7 @@
 
 namespace App\Presentation\Backend\Permission\Component\Users;
 
+use App\Model\User\UserRoleRepository;
 use App\Presentation\Backend\Permission\Component\BaseControl;
 use App\Presentation\Backend\Permission\Component\Factory;
 use App\Presentation\Backend\Permission\Component\Roles\RolesRepository;
@@ -10,6 +11,7 @@ use Drago\Application\UI\Alert;
 use Drago\Datagrid\DataGrid;
 use Drago\Datagrid\Exception\InvalidColumnException;
 use Drago\Datagrid\Exception\InvalidConfigurationException;
+use Drago\Permission\Add;
 use Drago\Permission\Edit;
 use Drago\Permission\Role;
 use Drago\Permission\View;
@@ -27,12 +29,13 @@ use Tracy\ILogger;
 
 
 /**
- * The roles of the users: every user is listed, one without a role has the default role "user". Users are not added
- * here, the form only edits the roles of the user of the persistent id (Nette best-practices/creating-editing-form).
+ * The roles of the users: every user is listed, one without a role has the default role "user". One form adds roles
+ * to chosen users and edits the roles of the user of the persistent id (Nette best-practices/creating-editing-form);
+ * the users themselves come from the sign-in package.
  */
 class UsersControl extends BaseControl
 {
-	/** The user whose roles are edited. */
+	/** The user whose roles are edited; null while roles are added to chosen users. */
 	#[Persistent]
 	public ?int $id = null;
 
@@ -40,7 +43,7 @@ class UsersControl extends BaseControl
 	public function __construct(
 		public Factory $factory,
 		private readonly UserRepository $userRepository,
-		private readonly UserRolesRepository $userRolesRepository,
+		private readonly UserRoleRepository $userRoleRepository,
 		private readonly RolesRepository $rolesRepository,
 	) {
 		parent::__construct($this->factory);
@@ -50,8 +53,21 @@ class UsersControl extends BaseControl
 	public function render(): void
 	{
 		$template = $this->createRender();
+		assert($template instanceof UsersTemplate);
+		$template->addAllowed = $this->isAllowed('add');
+		$template->adding = $this->id === null;
 		$template->setFile(__DIR__ . '/users.latte');
 		$template->render();
+	}
+
+
+	/** Opens the empty form, which adds roles to chosen users. */
+	#[Add]
+	#[Requires(ajax: true)]
+	public function handleAdd(): void
+	{
+		$this->id = null;
+		$this->redrawOffCanvas();
 	}
 
 
@@ -67,7 +83,7 @@ class UsersControl extends BaseControl
 		$this->getItemTitle($id) ?? $this->error();
 		$this->id = $id;
 		$this->getComponent('users')->setDefaults([
-			UsersValues::Roles => $this->userRolesRepository->getRoles($id),
+			UsersValues::Roles => $this->userRoleRepository->getRoles($id),
 		]);
 		$this->redrawOffCanvas();
 	}
@@ -82,7 +98,7 @@ class UsersControl extends BaseControl
 		$grid = new DataGrid;
 		$grid->setTranslator($this->translator);
 		$grid->setFilterMode('inline');
-		$grid->setDataSource($this->userRolesRepository->getAllUserRoles())
+		$grid->setDataSource($this->userRepository->getAllUserRoles())
 			->setPrimaryKey('id');
 
 		$grid->addColumnText('username', 'User')
@@ -111,7 +127,8 @@ class UsersControl extends BaseControl
 
 
 	/**
-	 * The form of the roles of a user; its submit needs only the page, editSucceeded() checks the privilege.
+	 * The form of the roles: chosen users while adding, the user of the id while editing; its submit needs
+	 * only the page, addSucceeded() and editSucceeded() check their privilege.
 	 * @throws Exception
 	 */
 	#[View]
@@ -119,10 +136,21 @@ class UsersControl extends BaseControl
 	{
 		$form = $this->factory->create();
 
-		// the edited user, only shown: omitted from the values, so a changed value is never used
-		$form->addTextInput(UsersValues::UserName, 'Name')
-			->setReadOnly()
-			->setOmitted();
+		if ($this->id === null) {
+			// user names are data, not texts: wrapped in Html they are not translated
+			$form->addMultiSelect(UsersValues::UserIds, 'Users', array_map(
+				fn(string $name): Html => Html::el()->setText($name),
+				$this->userRepository->getNames(),
+			))
+				->setHtmlAttribute('placeholder', $this->translate('Select users'))
+				->setRequired('Select users');
+
+		} else {
+			// the edited user, only shown: omitted from the values, so a changed value is never used
+			$form->addTextInput(UsersValues::UserName, 'Name')
+				->setReadOnly()
+				->setOmitted();
+		}
 
 		// role descriptions are data, not texts: wrapped in Html they are not translated
 		$form->addMultiSelect(UsersValues::Roles, 'Role', array_map(
@@ -131,10 +159,13 @@ class UsersControl extends BaseControl
 		))
 			->setHtmlAttribute('placeholder', $this->translate('Select role'));
 
-		$form->addSubmit('send', 'Send');
-		$this->setEditMode($form);
-		$form->onSuccess[] = $this->editSucceeded(...);
-		// errors found on the server (also those added by editSucceeded()) are shown in the open offcanvas
+		$form->addSubmit('send', 'Add roles');
+		if ($this->id !== null) {
+			$this->setEditMode($form, $this->id);
+		}
+
+		$form->onSuccess[] = $this->id === null ? $this->addSucceeded(...) : $this->editSucceeded(...);
+		// errors found on the server (also those added by the handlers) are shown in the open offcanvas
 		$form->onError[] = fn() => $this->redrawOffCanvas();
 		return $form;
 	}
@@ -147,7 +178,7 @@ class UsersControl extends BaseControl
 	 */
 	protected function deleteItem(int $id): void
 	{
-		$this->userRolesRepository->setRoles($id, []);
+		$this->userRoleRepository->setRoles($id, []);
 	}
 
 
@@ -181,12 +212,42 @@ class UsersControl extends BaseControl
 	 * The form edits the roles of the user of the id, shown readonly.
 	 * @throws Exception
 	 */
-	private function setEditMode(Form $form): void
+	private function setEditMode(Form $form, int $id): void
 	{
 		$this->getFormComponent($form, 'send')?->setCaption('Edit roles');
-		if ($this->id !== null) {
-			$this->getFormComponent($form, UsersValues::UserName)?->setValue($this->getItemTitle($this->id));
+		$this->getFormComponent($form, UsersValues::UserName)?->setValue($this->getItemTitle($id));
+	}
+
+
+	/**
+	 * Adds the chosen roles to all chosen users, who keep the roles they have; at least one role is needed. The users
+	 * are only those of the select (a form can be forged).
+	 * @throws ForbiddenRequestException
+	 * @throws InvalidLinkException
+	 */
+	private function addSucceeded(Form $form, UsersValues $values): void
+	{
+		$this->requireAllowed('add');
+		if ($values->roles === []) {
+			$form->addError('Select role');
+			return;
 		}
+
+		try {
+			$this->userRoleRepository->addRoles($values->userIds, $values->roles);
+
+		} catch (Throwable $e) {
+			Debugger::log($e, ILogger::EXCEPTION);
+			$form->addError('Unknown status code.');
+			return;
+		}
+
+		$this->addFlashMessage('Roles added.', Alert::Success);
+		$this->addRedraw($this->snippetMessage);
+
+		$form->reset();
+		$this->closeDialogs();
+		$this['dataGrid']->redrawDataGrid();
 	}
 
 
@@ -203,7 +264,7 @@ class UsersControl extends BaseControl
 		$id = (int) $this->id;
 		$this->getItemTitle($id) ?? $this->error();
 		try {
-			$this->userRolesRepository->setRoles($id, $values->roles);
+			$this->userRoleRepository->setRoles($id, $values->roles);
 
 		} catch (\Throwable $e) {
 			Debugger::log($e, ILogger::EXCEPTION);

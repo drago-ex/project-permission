@@ -14,7 +14,7 @@ class RolesEntity extends Entity
 		ColumnDescription = 'description',
 		ColumnActive = 'active';
 
-	/** The name is equal to UserRoleEntity::ColumnRoleSize of project-auth, which stores it. */
+	/** The name is equal to UserRoleEntity::ColumnRoleSize, which stores it. */
 	public const int ColumnNameSize = 50,
 		ColumnTitleSize = 100,
 		ColumnDescriptionSize = 255;

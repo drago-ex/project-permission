@@ -30,6 +30,7 @@
 "Set the permissions of the role": "Nastavit oprávnění role"
 "Edit": "Upravit"
 "Delete": "Smazat"
+"Cancel": "Zrušit"
 "Permissions": "Oprávnění"
 
 # datagrid columns
@@ -66,6 +67,10 @@
 "Manage User Roles": "Správa rolí uživatele"
 "Name": "Jméno"
 "Select role": "Vyberte roli"
+"Select users": "Vyberte uživatele"
+"Users": "Uživatelé"
+"Add roles": "Přidat role"
+"Roles added.": "Role byly přidány."
 
 # delete modal
 "Confirm delete": "Potvrzení smazání"
@@ -83,7 +88,7 @@
 # descriptions of the privileges (permissionLabels in acl.neon)
 "Viewing the permissions of roles": "Zobrazení oprávnění rolí"
 "Activating and deactivating roles": "Aktivace a deaktivace rolí"
-"Adding roles": "Přidávání rolí"
+"Adding roles and giving them to users": "Přidávání rolí a jejich přidělování uživatelům"
 "Editing roles and the roles of users": "Úprava rolí a rolí uživatelů"
 "Changing the permissions of roles": "Změna oprávnění rolí"
 "Deleting roles and removing the roles of users": "Mazání rolí a odebírání rolí uživatelům"

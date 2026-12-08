@@ -1,4 +1,4 @@
-{templateType App\Presentation\Backend\Permission\Component\BaseTemplate}
+{templateType App\Presentation\Backend\Permission\Component\Users\UsersTemplate}
 {embed '../../../../Accessory/Widget/@dialog-offcanvas.latte', id: $offcanvasId, size: '61rem'}
 	{block title}{='Manage User Roles'|translate}{/block}
 	{block body}
@@ -7,8 +7,13 @@
 				{import '../../../../Accessory/Widget/@form-tom-select.latte'}
 				{import '../../../../Accessory/Widget/@dialog-dismiss.latte'}
 				{block form}
-					{* the user is shown readonly, only the roles change *}
-					{include input, name: 'userName'}
+					{if $adding}
+						{* the users who get the roles, searched by name; several at once *}
+						{include tom-select, name: 'userIds'}
+					{else}
+						{* the user is shown readonly, only the roles change *}
+						{include input, name: 'userName'}
+					{/if}
 					{* several roles at once: Tom Select of drago-ex/form; none leaves the default role "user" *}
 					{include tom-select, name: 'roles'}
 					<div class="col-12">
@@ -35,7 +40,7 @@
 	{/block}
 {/embed}
 
-{embed '../@datagrid-heading.latte', addButton: false}
+{embed '../@datagrid-heading.latte', addButton: $addAllowed}
 	{block title}
 		{='Users data'|translate}
 	{/block}

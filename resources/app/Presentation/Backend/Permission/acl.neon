@@ -1,9 +1,10 @@
-# The administration of roles and permissions; administrators are allowed everything (permission).
+# The administration of roles and permissions, open to everyone, so a project without a sign-in can be tried; a project
+# with a sign-in removes the allow rule (README "Sign-in"), administrators are allowed everything.
 parameters:
 	# descriptions for the permissions page of drago-ex/project-permission
 	permissionLabels:
 		Backend:Permission:
-			add: Adding roles
+			add: Adding roles and giving them to users
 			edit: Editing roles and the roles of users
 			permissions: Viewing the permissions of roles
 			setPermissions: Changing the permissions of roles
@@ -15,3 +16,7 @@ parameters:
 security:
 	resources:
 		Backend:Permission:
+
+	rules:
+		allow:
+			- [guest, Backend:Permission]
