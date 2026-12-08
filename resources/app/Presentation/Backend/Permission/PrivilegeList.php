@@ -7,6 +7,7 @@ use Nette\Application\InvalidPresenterException;
 use Nette\Application\IPresenterFactory;
 use Nette\Caching\Cache;
 use Nette\Caching\Storage;
+use Nette\IOException;
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
 use Nette\Utils\Strings;
@@ -89,6 +90,7 @@ readonly class PrivilegeList
 	 * is one of the page sources (the privilege default has default.latte).
 	 * @param array<string, array<string, list<string>>> $sources
 	 * @return array<string, string>
+	 * @throws IOException
 	 */
 	private function getTitles(string $dir, array $sources): array
 	{
